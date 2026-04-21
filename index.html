@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>BodaBoost - Last-Mile Delivery Optimizer | Kenya Logistics</title>
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f4f7fc;
+            color: #1e2a3e;
+            overflow: hidden;
+            height: 100vh;
+        }
+        .app-container {
+            display: flex;
+            height: 100vh;
+            width: 100%;
+        }
+        /* Sidebar */
+        .sidebar {
+            width: 380px;
+            background: white;
+            box-shadow: 4px 0 20px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            z-index: 10;
+            border-right: 1px solid #e2e8f0;
+        }
+        .sidebar-header {
+            background: linear-gradient(135deg, #0f3b2c, #1e6b4c);
+            color: white;
+            padding: 1.2rem 1.5rem;
+        }
+        .sidebar-header h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .sidebar-header p {
+            font-size: 0.8rem;
+            opacity: 0.9;
+            margin-top: 6px;
+        }
+        .badge-kenya {
+            background: #ffb703;
+            color: #1e2a3e;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+        .section-card {
+            background: #ffffff;
+            border-bottom: 1px solid #eef2f6;
+            padding: 1rem 1.2rem;
+        }
+        .section-title {
+            font-weight: 700;
+            font-size: 1rem;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #0f3b2c;
+            border-left: 4px solid #1e6b4c;
+            padding-left: 10px;
+        }
+        .btn {
+            border: none;
+            background: #f1f5f9;
+            padding: 8px 14px;
+            border-radius: 40px;
+            font-weight: 500;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-primary {
+            background: #1e6b4c;
+            color: white;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .btn-primary:hover {
+            background: #0f533b;
+            transform: translateY(-1px);
+        }
+        .btn-outline {
+            border: 1px solid #cbd5e1;
+            background: white;
+        }
+        .btn-outline:hover {
+            background: #f8fafc;
+        }
+        .btn-warning {
+            background: #eab308;
+            color: #1e2a3e;
+        }
+        .riders-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 8px;
+        }
+        .rider-card {
+            background: #f9fbfd;
+            border-radius: 16px;
+            padding: 12px;
+            border: 1px solid #e2edf2;
+            transition: 0.1s;
+        }
+        .rider-header {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        .rider-name {
+            color: #1e6b4c;
+        }
+        .order-list {
+            font-size: 0.7rem;
+            background: #eef3f0;
+            border-radius: 12px;
+            padding: 6px 8px;
+            margin-top: 6px;
+            max-height: 80px;
+            overflow-y: auto;
+        }
+        .route-stats {
+            font-size: 0.7rem;
+            color: #2c5f4a;
+            margin-top: 6px;
+            font-weight: 500;
+        }
+        .orders-table {
+            max-height: 200px;
+            overflow-y: auto;
+            font-size: 0.75rem;
+        }
+        .order-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px solid #edf2f7;
+        }
+        .order-name {
+            font-weight: 500;
+        }
+        .assigned-badge {
+            font-size: 0.65rem;
+            background: #e2e8f0;
+            border-radius: 16px;
+            padding: 2px 8px;
+        }
+        .algorithm-panel {
+            background: #f1f9f5;
+            border-radius: 14px;
+            padding: 10px;
+            margin-top: 10px;
+            font-size: 0.7rem;
+            border-left: 3px solid #1e6b4c;
+        }
+        .tracking-controls {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+            flex-wrap: wrap;
+        }
+        .status-badge {
+            background: #e2e8f0;
+            border-radius: 20px;
+            padding: 2px 8px;
+            font-size: 0.7rem;
+        }
+        .footer-note {
+            text-align: center;
+            font-size: 0.65rem;
+            color: #5b6e8c;
+            padding: 12px;
+            border-top: 1px solid #eef2f6;
+        }
+        .map-container {
+            flex: 1;
+            position: relative;
+        }
+        #map {
+            height: 100%;
+            width: 100%;
+        }
+        .log-area {
+            background: #f1f5f9;
+            border-radius: 12px;
+            padding: 8px;
+            font-family: monospace;
+            font-size: 0.7rem;
+            max-height: 100px;
+            overflow-y: auto;
+            margin-top: 8px;
+        }
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        i.icon-margin {
+            margin-right: 4px;
+        }
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h1><i class="fas fa-motorcycle"></i> BodaBoost <span class="badge-kenya">Kenya</span></h1>
+            <p>Last-Mile Optimizer • Nairobi Boda Network</p>
+        </div>
+
+        <div class="section-card">
+            <div class="section-title"><i class="fas fa-boxes"></i> Bulk Order Assignment</div>
+            <div class="orders-table" id="ordersListContainer">
+                <!-- dynamic orders list with checkboxes -->
+            </div>
+            <div style="display: flex; gap: 8px; margin-top: 12px;">
+                <button id="bulkAssignBtn" class="btn btn-primary"><i class="fas fa-people-arrows"></i> Bulk Assign (Smart)</button>
+                <button id="clearAssignBtn" class="btn btn-outline"><i class="fas fa-eraser"></i> Reset</button>
+            </div>
+            <div class="algorithm-panel" id="bulkAlgoInfo">
+                <i class="fas fa-chart-line"></i> <strong>Bulk logic:</strong> Greedy proximity + capacity (max 4 orders/rider). Each order assigned to nearest rider's depot.
+            </div>
+        </div>
+
+        <div class="section-card">
+            <div class="section-title"><i class="fas fa-route"></i> Route Optimization (NN TSP)</div>
+            <button id="optimizeRoutesBtn" class="btn btn-primary" style="width:100%; justify-content:center;"><i class="fas fa-map-marked-alt"></i> Optimize Routes for All Riders</button>
+            <div id="ridersStatus" class="riders-container" style="margin-top:12px;">
+                <!-- Rider cards dynamic -->
+            </div>
+        </div>
+
+        <div class="section-card">
+            <div class="section-title"><i class="fas fa-truck-fast"></i> Delivery Tracking</div>
+            <div class="tracking-controls">
+                <button id="startTrackingBtn" class="btn btn-primary"><i class="fas fa-play"></i> Simulate Dispatch</button>
+                <button id="stopTrackingBtn" class="btn btn-outline"><i class="fas fa-stop"></i> Stop</button>
+            </div>
+            <div id="trackingStatus" class="log-area">
+                ⚡ Ready. Optimize routes then start tracking.
+            </div>
+        </div>
+        <div class="footer-note">
+            <i class="fas fa-microchip"></i> Algorithms: Nearest Neighbor (TSP) + Proximity Clustering | Real-world Boda constraints
+        </div>
+    </div>
+    <div class="map-container">
+        <div id="map"></div>
+    </div>
+</div>
+
+<script>
+    // ---------- KENYA NAIROBI CONTEXT ----------
+    const map = L.map('map').setView([-1.286389, 36.817223], 12);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> & CartoDB',
+        subdomains: 'abcd',
+        maxZoom: 18
+    }).addTo(map);
+
+    // Sample delivery orders (realistic Nairobi suburbs)
+    const ordersData = [
+        { id: 1, name: "CBD - Kencom", lat: -1.2830, lng: 36.8220, address: "Kencom Bus Stop" },
+        { id: 2, name: "Westlands - Sarit", lat: -1.2663, lng: 36.8037, address: "Sarit Centre" },
+        { id: 3, name: "Kilimani - Yaya", lat: -1.2870, lng: 36.7870, address: "Yaya Centre" },
+        { id: 4, name: "Eastleigh - 11th St", lat: -1.2762, lng: 36.8324, address: "Eastleigh" },
+        { id: 5, name: "South B - Nextgen", lat: -1.3140, lng: 36.8220, address: "South B Mall" },
+        { id: 6, name: "Kasarani - Mwiki", lat: -1.2250, lng: 36.8940, address: "Kasarani Stadium" },
+        { id: 7, name: "Ngong Rd - Prestige", lat: -1.3030, lng: 36.7840, address: "Ngong Rd" },
+        { id: 8, name: "Lavington - James Gichuru", lat: -1.2650, lng: 36.7700, address: "Lavington Mall" },
+        { id: 9, name: "Embakasi - T-Mall", lat: -1.3220, lng: 36.8930, address: "Embakasi" },
+        { id: 10, name: "Ruiru - K.U.", lat: -1.1680, lng: 36.9610, address: "Kenyatta University" }
+    ];
+
+    // Boda riders with depots
+    const ridersData = [
+        { id: 1, name: "Boda Alpha (CBD Hub)", startLat: -1.286389, startLng: 36.817223, color: "#e63946", assignedOrders: [], optimizedRoute: [], routeDistance: 0, polyline: null, movingMarker: null, simulationInterval: null, currentStep: 0 },
+        { id: 2, name: "Boda Beta (Westlands Hub)", startLat: -1.266644, startLng: 36.803854, color: "#2a9d8f", assignedOrders: [], optimizedRoute: [], routeDistance: 0, polyline: null, movingMarker: null, simulationInterval: null, currentStep: 0 },
+        { id: 3, name: "Boda Gamma (Eastleigh Hub)", startLat: -1.276179, startLng: 36.832432, color: "#f4a261", assignedOrders: [], optimizedRoute: [], routeDistance: 0, polyline: null, movingMarker: null, simulationInterval: null, currentStep: 0 }
+    ];
+
+    // Global state: each order has assignedRiderId (null if unassigned)
+    let orders = ordersData.map(o => ({ ...o, assignedRiderId: null }));
+    let riders = ridersData.map(r => ({ ...r, assignedOrders: [], optimizedRoute: [], routeDistance: 0, polyline: null, movingMarker: null, simulationInterval: null, currentStep: 0 }));
+    let mapMarkers = { riderMarkers: [], orderMarkers: [] };
+    let activeSimulations = false;
+    let simIntervals = [];
+
+    // Helper: Haversine distance (km)
+    function haversineDistance(lat1, lng1, lat2, lng2) {
+        const R = 6371;
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLng = (lng2 - lng1) * Math.PI / 180;
+        const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                  Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                  Math.sin(dLng/2) * Math.sin(dLng/2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        return R * c;
+    }
+
+    // Update UI: render orders list with checkboxes, rider cards, map layers
+    function renderOrdersTable() {
+        const container = document.getElementById('ordersListContainer');
+        if (!container) return;
+        container.innerHTML = orders.map(order => {
+            const riderName = order.assignedRiderId ? riders.find(r => r.id === order.assignedRiderId)?.name : 'Unassigned';
+            const bgColor = order.assignedRiderId ? '#eef2f0' : '#fff';
+            return `
+                <div class="order-row" style="background:${bgColor};">
+                    <div class="order-name">${order.name} <span style="font-size:0.6rem;">📍${order.address.substring(0,12)}</span></div>
+                    <div class="assigned-badge"><i class="fas fa-motorcycle"></i> ${riderName}</div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function updateRiderCards() {
+        const container = document.getElementById('ridersStatus');
+        if (!container) return;
+        container.innerHTML = riders.map(rider => {
+            const orderNames = rider.assignedOrders.map(o => o.name).join(', ') || '—';
+            const distText = rider.routeDistance ? rider.routeDistance.toFixed(1) + ' km' : 'Not optimized';
+            return `
+                <div class="rider-card">
+                    <div class="rider-header">
+                        <span class="rider-name"><i class="fas fa-motorcycle" style="color:${rider.color}"></i> ${rider.name}</span>
+                        <span class="status-badge">📦 ${rider.assignedOrders.length} orders</span>
+                    </div>
+                    <div class="order-list"><strong>Deliveries:</strong> ${orderNames || 'none'}</div>
+                    <div class="route-stats"><i class="fas fa-road"></i> Route dist: ${distText}</div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    // Refresh map markers and routes
+    function refreshMapVisuals() {
+        // Clear previous markers and polylines
+        mapMarkers.orderMarkers.forEach(m => map.removeLayer(m));
+        mapMarkers.riderMarkers.forEach(m => map.removeLayer(m));
+        riders.forEach(rider => { if (rider.polyline) map.removeLayer(rider.polyline); rider.polyline = null; });
+
+        // Draw order markers (color by assigned rider)
+        const orderMarkersList = [];
+        orders.forEach(order => {
+            const assignedRider = riders.find(r => r.id === order.assignedRiderId);
+            const markerColor = assignedRider ? assignedRider.color : "#94a3b8";
+            const iconHtml = L.divIcon({
+                html: `<div style="background-color:${markerColor}; width: 12px; height:12px; border-radius:50%; border:2px solid white; box-shadow:0 0 2px black;"></div>`,
+                iconSize: [12,12], className: 'custom-marker'
+            });
+            const marker = L.marker([order.lat, order.lng], { icon: iconHtml }).bindTooltip(`${order.name}`, { sticky: true });
+            marker.addTo(map);
+            orderMarkersList.push(marker);
+        });
+        // Rider markers (start points)
+        const riderMarkersList = [];
+        riders.forEach(rider => {
+            const icon = L.divIcon({ html: `<i class="fas fa-motorcycle" style="font-size:20px; color:${rider.color}; text-shadow:0 0 2px white;"></i>`, iconSize: [24,24], className: '' });
+            const marker = L.marker([rider.startLat, rider.startLng], { icon }).bindTooltip(`${rider.name} (Depot)`, { sticky: true });
+            marker.addTo(map);
+            riderMarkersList.push(marker);
+        });
+        mapMarkers = { orderMarkers: orderMarkersList, riderMarkers: riderMarkersList };
+
+        // Draw route polylines if optimized
+        riders.forEach(rider => {
+            if (rider.optimizedRoute && rider.optimizedRoute.length > 1) {
+                const points = rider.optimizedRoute.map(p => [p.lat, p.lng]);
+                const polyline = L.polyline(points, { color: rider.color, weight: 4, opacity: 0.7, dashArray: '6, 8' }).addTo(map);
+                rider.polyline = polyline;
+            }
+        });
+    }
+
+    // Bulk assignment: greedy proximity + capacity (max 4)
+    function bulkAssignOrders() {
+        // reset assignments
+        orders.forEach(o => o.assignedRiderId = null);
+        riders.forEach(r => { r.assignedOrders = []; r.optimizedRoute = []; r.routeDistance = 0; if(r.polyline) map.removeLayer(r.polyline); r.polyline = null; });
+        const capacity = 4;
+        const unassignedOrders = [...orders];
+        // Shuffle for fairness? but we keep deterministic: assign each order to nearest rider with capacity
+        for (let order of unassignedOrders) {
+            let bestRider = null;
+            let bestDist = Infinity;
+            for (let rider of riders) {
+                if (rider.assignedOrders.length >= capacity) continue;
+                const dist = haversineDistance(order.lat, order.lng, rider.startLat, rider.startLng);
+                if (dist < bestDist) {
+                    bestDist = dist;
+                    bestRider = rider;
+                }
+            }
+            if (bestRider) {
+                order.assignedRiderId = bestRider.id;
+                bestRider.assignedOrders.push(order);
+            }
+        }
+        // final sync: build rider assignedOrders from orders list
+        riders.forEach(rider => {
+            rider.assignedOrders = orders.filter(o => o.assignedRiderId === rider.id);
+        });
+        renderOrdersTable();
+        updateRiderCards();
+        refreshMapVisuals();
+        addLog(`✅ Bulk assignment done. Orders distributed respecting capacity (max 4/ rider).`);
+    }
+
+    // Nearest Neighbor TSP per rider (starting from depot)
+    function optimizeRoutesForAll() {
+        let anyOptimized = false;
+        riders.forEach(rider => {
+            if (!rider.assignedOrders.length) {
+                rider.optimizedRoute = [];
+                rider.routeDistance = 0;
+                if(rider.polyline) map.removeLayer(rider.polyline);
+                rider.polyline = null;
+                return;
+            }
+            anyOptimized = true;
+            // start point
+            const start = { lat: rider.startLat, lng: rider.startLng };
+            const deliveries = rider.assignedOrders.map(o => ({ lat: o.lat, lng: o.lng, id: o.id }));
+            const unvisited = [...deliveries];
+            const route = [start];
+            let totalDist = 0;
+            let current = start;
+            while (unvisited.length > 0) {
+                let nearestIdx = 0;
+                let minDist = haversineDistance(current.lat, current.lng, unvisited[0].lat, unvisited[0].lng);
+                for (let i = 1; i < unvisited.length; i++) {
+                    const d = haversineDistance(current.lat, current.lng, unvisited[i].lat, unvisited[i].lng);
+                    if (d < minDist) { minDist = d; nearestIdx = i; }
+                }
+                const next = unvisited[nearestIdx];
+                totalDist += minDist;
+                route.push(next);
+                current = next;
+                unvisited.splice(nearestIdx, 1);
+            }
+            rider.routeDistance = totalDist;
+            rider.optimizedRoute = route;
+            // display algo insight
+        });
+        refreshMapVisuals();
+        updateRiderCards();
+        if (anyOptimized) addLog(`🧭 Route optimization (Nearest Neighbor) completed. Total distances updated per rider.`);
+        else addLog(`⚠️ No assigned orders to optimize. Use Bulk Assignment first.`);
+    }
+
+    // Helper: Add to log panel
+    function addLog(msg) {
+        const logDiv = document.getElementById('trackingStatus');
+        if (logDiv) {
+            const p = document.createElement('div');
+            p.innerHTML = `🟢 ${new Date().toLocaleTimeString()} - ${msg}`;
+            logDiv.appendChild(p);
+            logDiv.scrollTop = logDiv.scrollHeight;
+            if (logDiv.children.length > 8) logDiv.removeChild(logDiv.children[0]);
+        }
+    }
+
+    // Simulation: animate each rider along optimized route
+    let simActive = false;
+    let simIntervalsArray = [];
+
+    function stopAllTracking() {
+        simActive = false;
+        simIntervalsArray.forEach(interval => clearInterval(interval));
+        simIntervalsArray = [];
+        riders.forEach(rider => {
+            if (rider.movingMarker) {
+                map.removeLayer(rider.movingMarker);
+                rider.movingMarker = null;
+            }
+            rider.currentStep = 0;
+        });
+        addLog(`⏹️ Tracking stopped. All riders reset.`);
+    }
+
+    function startTrackingSimulation() {
+        if (simActive) stopAllTracking();
+        // validate each rider has optimized route with at least 1 delivery
+        let hasValid = false;
+        for (let rider of riders) {
+            if (rider.optimizedRoute && rider.optimizedRoute.length >= 2) {
+                hasValid = true;
+                break;
+            }
+        }
+        if (!hasValid) {
+            addLog(`❌ No optimized routes found. Please run 'Optimize Routes' first.`);
+            return;
+        }
+        simActive = true;
+        // remove existing moving markers
+        riders.forEach(rider => {
+            if (rider.movingMarker) map.removeLayer(rider.movingMarker);
+            rider.movingMarker = null;
+            rider.currentStep = 0;
+        });
+        // For each rider create moving marker at start and move step by step every 1.8 seconds
+        riders.forEach(rider => {
+            if (!rider.optimizedRoute || rider.optimizedRoute.length < 2) return;
+            const routePoints = rider.optimizedRoute; // includes depot + deliveries
+            let stepIndex = 0; // next index to move to (0 = start)
+            const startPoint = routePoints[0];
+            const markerIcon = L.divIcon({ html: `<i class="fas fa-motorcycle" style="font-size:22px; color:${rider.color}; filter: drop-shadow(0 0 2px black);"></i>`, iconSize: [24,24], className: '' });
+            const movingMarker = L.marker([startPoint.lat, startPoint.lng], { icon: markerIcon }).addTo(map);
+            rider.movingMarker = movingMarker;
+            rider.currentStep = 0;
+            const interval = setInterval(() => {
+                if (!simActive) {
+                    clearInterval(interval);
+                    return;
+                }
+                if (stepIndex + 1 >= routePoints.length) {
+                    // finished all deliveries
+                    clearInterval(interval);
+                    addLog(`🏁 ${rider.name} completed all deliveries! 🎉`);
+                    if (rider.movingMarker) map.removeLayer(rider.movingMarker);
+                    rider.movingMarker = null;
+                    return;
+                }
+                stepIndex++;
+                const nextPoint = routePoints[stepIndex];
+                movingMarker.setLatLng([nextPoint.lat, nextPoint.lng]);
+                // update ETA remaining (distance approx)
+                let remainingDist = 0;
+                for (let i = stepIndex; i < routePoints.length - 1; i++) {
+                    remainingDist += haversineDistance(routePoints[i].lat, routePoints[i].lng, routePoints[i+1].lat, routePoints[i+1].lng);
+                }
+                addLog(`📍 ${rider.name} arrived at ${stepIndex === routePoints.length-1 ? 'final dropoff' : 'stop ' + stepIndex} | Remaining: ${remainingDist.toFixed(1)} km`);
+                rider.currentStep = stepIndex;
+            }, 1900);
+            simIntervalsArray.push(interval);
+        });
+        addLog(`🚀 Simulation started! Boda riders moving along optimized NN routes.`);
+    }
+
+    function resetAllAssignments() {
+        if (simActive) stopAllTracking();
+        orders.forEach(o => o.assignedRiderId = null);
+        riders.forEach(r => {
+            r.assignedOrders = [];
+            r.optimizedRoute = [];
+            r.routeDistance = 0;
+            if (r.polyline) map.removeLayer(r.polyline);
+            r.polyline = null;
+            if (r.movingMarker) map.removeLayer(r.movingMarker);
+            r.movingMarker = null;
+        });
+        renderOrdersTable();
+        updateRiderCards();
+        refreshMapVisuals();
+        addLog(`🔄 All assignments & routes cleared. Ready for new bulk assignment.`);
+    }
+
+    // Additional: real world thinking: we also show algorithmic summary on bulk and route
+    function attachEvents() {
+        document.getElementById('bulkAssignBtn')?.addEventListener('click', () => { if(simActive) stopAllTracking(); bulkAssignOrders(); });
+        document.getElementById('clearAssignBtn')?.addEventListener('click', () => { if(simActive) stopAllTracking(); resetAllAssignments(); });
+        document.getElementById('optimizeRoutesBtn')?.addEventListener('click', () => { if(simActive) stopAllTracking(); optimizeRoutesForAll(); });
+        document.getElementById('startTrackingBtn')?.addEventListener('click', startTrackingSimulation);
+        document.getElementById('stopTrackingBtn')?.addEventListener('click', () => stopAllTracking());
+    }
+
+    // initial render and default bulk assign demonstration for showcase
+    function initialDemo() {
+        renderOrdersTable();
+        updateRiderCards();
+        refreshMapVisuals();
+        // automatically run smart bulk assignment + route optimization to showcase algorithms immediately
+        setTimeout(() => {
+            bulkAssignOrders();
+            setTimeout(() => {
+                optimizeRoutesForAll();
+                addLog(`✨ Demo ready: Orders assigned & routes optimized using Nearest Neighbor TSP. Click 'Simulate Dispatch' to watch boda riders in action.`);
+            }, 200);
+        }, 300);
+    }
+
+    attachEvents();
+    initialDemo();
+</script>
+</body>
+</html>
